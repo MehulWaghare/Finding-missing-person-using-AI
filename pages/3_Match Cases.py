@@ -55,15 +55,16 @@ elif st.session_state["login_status"]:
         with st.spinner("Fetching Data and Training Model..."):
             result = train_model.train(user)
 
-            matched_ids = match_algo.match()
+            matched_ids = match_algo.match(distance_threshold=10)  # or higher
 
             if matched_ids["status"]:
                 if not matched_ids["result"]:
                     st.info("No match found")
                 else:
-                    for matched_id, submitted_case_id in matched_ids["result"].items():
-                        case_viewer(matched_id, submitted_case_id[0])
-                        st.write("---")
+                   for matched_id, submitted_case_ids in matched_ids["result"].items():
+                    for public_case_id in submitted_case_ids:
+                     case_viewer(matched_id, public_case_id)
+                     st.write("---")
             else:
                 st.info("No match found")
 
