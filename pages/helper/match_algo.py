@@ -8,12 +8,9 @@ from collections import defaultdict
 import pandas as pd
 import numpy as np
 
-
 warnings.filterwarnings(action="ignore")
 
-
 from pages.helper import db_queries
-
 
 def get_public_cases_data(status="NF"):
     try:
@@ -33,7 +30,6 @@ def get_public_cases_data(status="NF"):
     except Exception as e:
         traceback.print_exc()
         return None
-
 
 def get_registered_cases_data(status="NF"):
     try:
@@ -67,12 +63,9 @@ def get_registered_cases_data(status="NF"):
         traceback.print_exc()
         return None
 
-
 from sklearn.neighbors import KNeighborsClassifier
-from sklearn.preprocessing import LabelEncoder
 
-
-def match(distance_threshold=3):
+def match(distance_threshold=10):  # Increased default threshold
     matched_images = defaultdict(list)
     public_cases_df = get_public_cases_data()
     registered_cases_df = get_registered_cases_data()
@@ -101,6 +94,11 @@ def match(distance_threshold=3):
         pub_label = original_pub_labels[i]  # Original public case ID
         face_encoding = np.array(row[1:]).astype(float)
 
+        # Skip if face_encoding contains NaN values
+        if np.isnan(face_encoding).any():
+            print(f"Skipping public case {pub_label} due to NaN values.")
+            continue
+
         try:
             # Get distances to nearest neighbors
             closest_distances = knn.kneighbors([face_encoding])[0][0]
@@ -108,7 +106,7 @@ def match(distance_threshold=3):
             print(f"Distance for case {pub_label}: {closest_distance}")
 
             # Check if distance meets threshold criteria
-            if closest_distance >= distance_threshold:  # Lower distance = better match
+            if closest_distance <= distance_threshold:  # Lower distance = better match
                 # Get the index of the predicted registered case
                 predicted_idx = knn.predict([face_encoding])[0]
                 # Get the original UUID of the registered case
@@ -121,7 +119,6 @@ def match(distance_threshold=3):
 
     return {"status": True, "result": matched_images}
 
-
-if __name__ == "__main__":
+if _name_ == "_main_":
     result = match()
     print(result)
