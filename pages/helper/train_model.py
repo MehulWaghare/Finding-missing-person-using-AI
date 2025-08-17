@@ -1,4 +1,5 @@
 import os
+import sys
 import json
 import pickle
 import traceback
@@ -7,6 +8,8 @@ import pandas as pd
 from sklearn.preprocessing import LabelEncoder
 from sklearn.neighbors import KNeighborsClassifier
 
+# ✅ Fix: add project root to sys.path before importing pages
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 from pages.helper import db_queries
 
 
@@ -25,7 +28,7 @@ def get_train_data(submitted_by: str):
         d1["face_mesh"] = d1["face_mesh"].apply(lambda x: json.loads(x))
 
         d2 = pd.DataFrame(d1.pop("face_mesh").values.tolist(), index=d1.index).rename(
-            columns=lambda x: "fm_{}".format(x + 1)
+            columns=lambda x: f"fm_{x+1}"
         )
         df = d1.join(d2)
         return df["label"], df.drop("label", axis=1)
@@ -47,7 +50,6 @@ def train(submitted_by: str):
             "status": bool - whether the functional call was successful or not
             "message": str - message returned on each case
         }
-
     """
     model_name = "classifier.pkl"
     if os.path.isfile(model_name):
@@ -55,7 +57,8 @@ def train(submitted_by: str):
     try:
         labels, key_pts = get_train_data(submitted_by)
         if len(labels) == 0:
-            return {"status": False, "message": "No cases submmited by this user"}
+            return {"status": False, "message": "No cases submitted by this user"}
+
         le = LabelEncoder()
         encoded_labels = le.fit_transform(labels)
         classifier = KNeighborsClassifier(
@@ -65,6 +68,7 @@ def train(submitted_by: str):
 
         with open(model_name, "wb") as file:
             pickle.dump((le, classifier), file)
+
         return {"status": True, "message": "Model Refreshed"}
     except Exception as e:
         traceback.print_exc()
@@ -73,3 +77,4 @@ def train(submitted_by: str):
 
 if __name__ == "__main__":
     result = train("admin")
+    print(result)
